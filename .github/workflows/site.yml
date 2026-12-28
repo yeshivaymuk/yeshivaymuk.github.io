@@ -10,26 +10,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          echo "4a7c4b58dc4ed978926962b5985532b33866e806f75f9158832c6319c46925d0  storage.js" | sha256sum -c
           cat > /tmp/a.py <<'X'
-          import re
+          import re,json,base64
           h=open('index.html',encoding='utf-8',newline='').read()
-          h=re.sub(r'/\*STG_START\*/.*?/\*STG_END\*/\n','',h,flags=re.S)
-          R="  else if(S.ui.view==='storage') renderStorage();\n"
-          h=h.replace(R,'')
-          def one(a,b):
-              global h
-              assert h.count(a)==1,a
-              h=h.replace(a,b)
-          C="  else if(S.ui.view==='code') renderCode();\n"
-          one(C,R+C)
-          one("\nasync function init(){","\n"+open('storage.js',encoding='utf-8').read()+"async function init(){")
+          P=json.load(open('update.json',encoding='utf-8'))
+          m=re.search(r"TMK_B64='([^']+)'",h)[1]
+          def ap(x,ops):
+              x=x.split('\n')
+              for i,j,y in reversed(ops): x[i:j]=y
+              return '\n'.join(x)
+          t=ap(base64.b64decode(m).decode('utf-8'),P['tmk'])
+          h=ap(h.replace(m,'@@'),P['page']).replace('@@',base64.b64encode(t.encode('utf-8')).decode())
           open('index.html','w',encoding='utf-8',newline='').write(h)
           X
           python3 /tmp/a.py
-          echo "484fc8da2ed22c14f3057c49e94c596a32b2051c8a659cbe02d26beb8dd290e5  index.html" | sha256sum -c
+          echo "a2833850d1fffaa026a4425a161423c32cc11f7a16fc9c85caa8236df3ff3bbd  index.html" | sha256sum -c
+          rm update.json
           git config user.name site
           git config user.email site@users.noreply.github.com
           git add -A
-          git commit -m "storage tab" || true
+          git commit -m "update" || true
           git push
