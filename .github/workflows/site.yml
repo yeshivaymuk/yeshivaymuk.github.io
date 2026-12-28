@@ -1,0 +1,23 @@
+name: site
+on:
+  push:
+    paths: [".github/workflows/site.yml"]
+permissions:
+  contents: write
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+        B=https://yeshivaymuk.floot.app/_cdn/static/fbsite
+        curl -fsSL $B/page-1.txt -o index.html
+        echo "d3805c4923a37313605d35b5dd9dd8c207bf076c472e145752faada65ffdc43a  index.html" | sha256sum -c
+        curl -fsSL $B/config-1.txt -o config.js
+        touch .nojekyll
+        printf 'User-agent: *\nDisallow: /\n' > robots.txt
+        git config user.name site
+        git config user.email site@users.noreply.github.com
+        git add -A
+        git commit -m "site" || true
+        git push
