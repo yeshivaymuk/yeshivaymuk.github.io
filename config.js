@@ -1,0 +1,1 @@
+window.SITE_CONFIG={"firebase":{"projectId":"yeshivaymuk","authDomain":"yeshivaymuk.firebaseapp.com","storageBucket":"yeshivaymuk.firebasestorage.app","messagingSenderId":"879239532090","appId":"1:879239532090:web:23769e69880c9682482f03","apiKey":"AIzaSyC8M643G6x9xfnxKluAHi040aQyxgXl2zY"}};
