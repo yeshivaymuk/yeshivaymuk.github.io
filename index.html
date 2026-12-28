@@ -954,9 +954,9 @@ h2.vt{color:#44216c}
 (function(){
 'use strict';
 var CFG=window.SITE_CONFIG||{},OWNER='';
-var SECS=[['grades','ציונים וניתוח'],['vahavta','ואהבת'],['beh','התנהגות'],['att','נוכחות'],['cases','מקרים ושיחות'],['reports','דוחות והורדות'],['sfile','תיק ופרטים אישיים של בחור'],['msgs','הודעות בין המנהל לראש הישיבה'],['staff','צוות (כולל שכר)'],['private','פרטי ולוח שנה'],['tests','מכין מבחנים']];
+var SECS=[['grades','ציונים וניתוח'],['vahavta','ואהבת'],['beh','התנהגות'],['att','נוכחות'],['cases','מקרים ושיחות'],['reports','דוחות והורדות'],['sfile','תיק ופרטים אישיים של בחור'],['msgs','הודעות בין המנהל לראש הישיבה'],['staff','צוות (כולל שכר)'],['private','פרטי ולוח שנה'],['tests','מכין מבחנים'],['students','הוספה, שינוי ומחיקה של בחורים']];
 var CSEC={grades:'grades',vh:'vahavta',behd:'beh',behw:'beh',att:'att',cases:'cases',talks:'cases',sfile:'sfile',msgs:'msgs',staff:'staff',pv_p:'private',pv_l:'private',pv_e:'private'};
-var VSEC={grades:'grades',overview:'grades',insights:'grades',charts:'grades',more:'grades',vahavta:'vahavta',beh:'beh',att:'att',cases:'cases',talks:'cases',summaries:'reports',staff:'staff',private:'private',cal:'private',tests:'tests',msgs:'msgs'};
+var VSEC={grades:'grades',overview:'grades',insights:'grades',charts:'grades',more:'grades',vahavta:'vahavta',beh:'beh',att:'att',cases:'cases',talks:'cases',summaries:'reports',staff:'staff',private:'private',cal:'private',tests:'tests',msgs:'msgs',boys:'students'};
 var app=null,auth=null,fs=null,ME=null,subs={};
 var $=function(i){return document.getElementById(i)};
 function has(sec,edit){if(!ME)return false;if(ME.role==='admin')return true;var l=(ME.perms||{})[sec];return l==='edit'||(!edit&&l==='view')}
@@ -965,7 +965,8 @@ function pathOk(path,edit,op,data){
   if(c==='data')return p[1]==='users'&&p[2]===auth.currentUser.uid;
   if(ME.role==='admin')return true;
   if(c==='config'){if(p[1]==='vh')return has('vahavta',edit);if(p[1]==='mg')return !edit||has('reports',true);if(/^at(start$|d_)/.test(p[1]))return has('att',edit);return p[1]==='main'&&!edit}
-  if(c==='students')return !edit||(op==='update'&&has('sfile',true));
+  if(c==='students')return !edit||has('students',true)||(op==='update'&&has('sfile',true));
+  if((c==='grades'||c==='vh')&&op==='delete'&&has('students',true))return true;
   if(c==='activity')return edit&&op==='set';
   if(c==='media')return !edit;
   if(c==='msgs'&&op==='set'&&data&&data.to==='admin'&&!data.done&&!data.seen)return true;
@@ -1255,6 +1256,7 @@ function renderAll(){
   else if(S.ui.view==='staff') renderStaff();
   else if(S.ui.view==='private') renderPrivate();
   else if(S.ui.view==='storage') renderStorage();
+  else if(S.ui.view==='boys') renderBoys();
   else if(S.ui.view==='code') renderCode();
   else renderManage();
 }
@@ -4864,7 +4866,7 @@ function usersCard(){
   return '<div class="card gswide" id="gsCard"><h2>מי יכול להיכנס</h2><p>רק מי שהמייל שלו ברשימה נכנס לאתר, ורק למה שסימנת לו. שינוי נשמר מיד.</p>'+
    '<div class="gsu"><div class="gsh"><b>מנהל ראשי</b><span class="gsmail">'+esc(GS.OWNER)+'</span></div></div>'+
    l.map(function(u){return '<div class="gsu"><div class="gsh"><b>'+esc(u.u)+'</b><span class="gsmail">'+esc(u.mail)+'</span><label class="chk"><input type="checkbox" data-gsadm="'+esc(u.mail)+'"'+(u.admin?' checked':'')+'> מנהל מלא</label><span><button class="ghost danger" data-gsdel="'+esc(u.mail)+'">הסר</button></span></div>'+(u.admin?'':gsPerms(u.perms,u.mail))+'</div>'}).join('')+
-   '<h3>הוספת אדם</h3><div class="gsnew"><input type="text" id="gsN" placeholder="שם" aria-label="שם"><input type="text" id="gsE" dir="ltr" inputmode="email" placeholder="name@gmail.com" aria-label="מייל" autocomplete="off"></div><div id="gsNP">'+gsPerms(GSDEF)+'</div><div class="btns"><button class="primary" id="gsAdd">הוסף</button></div></div>'+
+   '<h3>הוספת אדם</h3><div class="gsnew"><input type="text" id="gsN" placeholder="שם" aria-label="שם"><input type="text" id="gsE" dir="ltr" inputmode="email" placeholder="name@gmail.com" aria-label="מייל" autocomplete="off"></div><div id="gsNP">'+gsPerms(GSDEF)+'</div><div class="btns"><button class="primary" id="gsAdd">הוסף</button><button class="ghost" id="gsAll">סמן הרשאות ראש ישיבה</button></div></div>'+
    '<div class="card"><h2>העברת נתונים וגיבוי מלא</h2><p>הורדת כל נתוני האתר לקובץ אחד, או טעינה של קובץ כזה. טעינה מחליפה רשומות קיימות עם אותו מזהה.</p><div class="btns"><button class="ghost" id="gsExp">הורד גיבוי מלא</button><button class="primary" id="gsImp">טען קובץ נתונים</button><input type="file" id="gsFile" accept=".json" hidden></div><p id="gsSt" role="status"></p></div>';
 }
 var gsUser=function(m){return GS.users.filter(function(u){return u.mail===m})[0]};
@@ -4977,6 +4979,25 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('input',function(e){if(!e.target||e.target.id!=='pgs')return;var q=e.target.value.trim();$$('#main .stgr,#main .stgp label').forEach(function(r){r.style.display=!q||r.textContent.indexOf(q)>=0?'':'none'})});
 /*STG_END*/
+/*BOYS_START*/
+/* ---------- לשונית בחורים: למי שמנהל את הבחורים אבל לא את האתר ---------- */
+VIEWS.boys=1;VLBL.boys='בחורים';NAVSUB.boys=['boys'];
+(function(){var L=NAVG[0][1],i=L.length;for(var k=0;k<L.length;k++)if(L[k][0]==='storage')i=k;L.splice(i,0,['boys','בחורים','users'])})();
+var boysOn=function(){return !isAdmin()&&GS.has('students',true)};
+var vfhB=viewFromHash;viewFromHash=function(){var v=vfhB();return v==='boys'&&!boysOn()?(isAdmin()?'manage':'dash'):v};
+var rtB=renderTabs;renderTabs=function(){rtB.apply(this,arguments);if(!boysOn())$$('#tabs a[data-v="boys"]').forEach(function(a){a.remove()})};
+function renderBoys(){
+  gridBuilt=false;var gs=groups(),cl=gs.map(function(g){return g.cls});
+  $('#main').innerHTML='<div class="card"><h2>בחורים</h2><p>שינוי שם, שיעור או תאריך לידה נשמר מיד. מחיקת בחור מוחקת גם את הציונים שלו, ואי אפשר לבטל אותה.</p>'+
+   (gs.map(function(g){return '<h3>'+esc(clsLabel(g.cls))+' ('+g.list.length+')</h3>'+g.list.map(function(s){return '<div class="mrow"><input type="text" aria-label="שם" value="'+esc(s.name)+'" data-st="'+s.id+'" data-f="name"><select aria-label="שיעור" data-st="'+s.id+'" data-f="cls">'+cl.map(function(c){return '<option value="'+esc(c)+'"'+(c===s.cls?' selected':'')+'>'+esc(clsLabel(c))+'</option>'}).join('')+'</select><button class="ghost danger" data-del="'+s.id+'">מחק</button><label class="bdl">🎂 תאריך לידה <input type="date" value="'+esc(s.bd||'')+'" data-st="'+s.id+'" data-f="bd"></label></div>'}).join('')+'<div class="addrow"><input type="text" placeholder="שם בחור חדש ב'+esc(clsLabel(g.cls))+'" id="add_'+esc(g.cls)+'"><button class="ghost" data-add="'+esc(g.cls)+'">הוסף</button></div>'}).join('')||'<p>אין בחורים עדיין.</p>')+
+   '<h3>שיעור חדש</h3><div class="addrow"><input type="text" id="newCls" placeholder="שם השיעור (למשל ד)"><input type="text" id="newClsSt" placeholder="שם הבחור הראשון"></div><div class="btns"><button class="ghost" id="btnNewCls">הוסף שיעור</button></div></div>';
+}
+renderBoys=keepPos(renderBoys);
+$('#main').addEventListener('click',function(e){if(S.ui.view==='boys'&&boysOn()&&e.target.closest('[data-del],[data-add],#btnNewCls'))manageClick(e)});
+$('#main').addEventListener('change',function(e){var t=e.target;if(S.ui.view!=='boys'||!boysOn()||!t.dataset.st)return;if(t.dataset.f==='name'&&!t.value.trim()){renderBoys();return}manageChange(e)});
+/* מילוי מהיר בטופס הוספת אדם */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#gsAll');if(!b||!isAdmin())return;$$('#gsNP select').forEach(function(s){s.value=s.dataset.gsp==='staff'?'view':'edit'});toast('סומן: עריכה בכול, צוות בלי שכר, בלי ניהול האתר')});
+/*BOYS_END*/
 async function init(){
   await GS.login();
   (function(){var la=store.get('lastact',0);if(la&&Date.now()-la>12*36e5)store.set('lastact',0)})();
